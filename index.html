@@ -228,7 +228,7 @@ function setPeople(list){
  render();
 }
 const kids=id=>people.filter(p=>(p.parent||'')===id&&byId[p.id]);
-function gen(p,seen=new Set()){if(!p.parent||!byId[p.parent]||seen.has(p.id))return 1;seen.add(p.id);return gen(byId[p.parent],seen)+1}
+function gen(p){let n=1;const s=new Set([p.id]);while(p.parent&&byId[p.parent]&&!s.has(p.parent)){p=byId[p.parent];s.add(p.id);n++}return n}
 function chain(p){const a=[];let x=p,s=new Set();while(x&&!s.has(x.id)){a.push(x);s.add(x.id);x=byId[x.parent]}return a}
 const G=(p,m,f)=>p.gender==='f'?f:m;
 function isLate(p){return p.late?p.late==='1':!!p.died}
