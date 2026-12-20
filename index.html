@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kidav and Kidakkal family tree</title>
+<meta name="claude:search" content="A shared family tree app for phones. Family members add each person with a recent photo, their husband or wife and spouse's profession, children, profession, present and native place, blood group and phone, and the tree shows five generations with lines between parents and children. The whole family can be downloaded as an Excel report. A relation finder tells how any two people are connected, such as grandson, uncle or cousin. Works like a simple genealogy or family register app.">
+<meta name="theme-color" content="#173f30">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f7f2,#0e1a15);--card:light-dark(#fff,#16261f);--ink:light-dark(#14221c,#e7efe9);--mute:light-dark(#5a6b63,#9fb3a9);--line:light-dark(#d6e1da,#2a3d34);--deep:#173f30;--acc:#f2a516;--g1:#1f6b4d;--g2:#2f8a63;--g3:#c9861a;--g4:#b4533c;--g5:#6b5bb0}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;font-size:16px}
+button{cursor:pointer;min-height:44px;border-radius:12px;border:0;padding:0 16px;font-weight:700}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.wrap{max-width:980px;margin:0 auto;padding:0 16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--deep);color:#fff;padding:22px 0 0}
+header h1{font-size:clamp(28px,7vw,44px);line-height:1.05;margin:0 0 4px;font-weight:800}
+header h1 button{all:unset;cursor:pointer}
+header p{margin:0;color:#cfe3d8;font-size:15px}
+.gens{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:18px 0 0}
+.gens div{background:rgba(255,255,255,.08);border-radius:12px 12px 0 0;padding:10px 8px 8px;border-top:4px solid}
+.gens b{display:block;font-size:26px;line-height:1}
+.gens span{font-size:13px;color:#cfe3d8}
+nav{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;gap:6px;padding-top:8px;padding-bottom:8px;align-items:center}
+nav button{background:transparent;color:var(--mute)}
+nav button[aria-selected=true]{background:var(--deep);color:#fff}
+nav .add{margin-left:auto;background:var(--acc);color:#1b1300}
+</style>
+<header>
+ <div class="wrap">
+  <h1><button id="titleBtn" title="Rename">Kidav and Kidakkal family tree</button></h1>
+  <p id="sub">Five generations, with husbands, wives and children.</p>
+  <div class="gens" id="gens"></div>
+ </div>
+</header>
+<nav><div class="wrap" role="tablist">
+ <button role="tab" data-v="tree" aria-selected="true">Tree</button>
+ <button role="tab" data-v="gen" aria-selected="false">Generations</button>
+ <button role="tab" data-v="rel" aria-selected="false">Relation</button>
+ <button class="add" id="addTop">+ Add</button>
+</div></nav>
+
+<style>
+main{padding:18px 0 60px}
+.search{width:100%;min-height:44px;border:1px solid var(--line);border-radius:12px;padding:0 14px;background:var(--card);color:var(--ink);margin-bottom:14px}
+.node{position:relative;margin-left:18px;padding-left:14px;border-left:3px solid var(--c)}
+.root{margin-left:0;padding-left:0;border-left:0}
+.card{background:var(--card);border:1px solid var(--line);border-left:6px solid var(--c);border-radius:14px;padding:12px 12px 10px;margin:10px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:start}
+.node>.card::before{content:"";position:absolute;left:0;width:14px;margin-top:26px;border-top:3px solid var(--c)}
+.nm{font-weight:800;font-size:18px;line-height:1.25}
+.sp{color:var(--mute);font-size:15px}
+.sp b{color:var(--ink);font-weight:600}
+.meta{font-size:13px;color:var(--mute)}
+.nm{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.av{width:56px;height:56px;border-radius:50%;object-fit:cover;flex:none;border:3px solid var(--c);cursor:zoom-in}
+.tag{display:inline-block;font-size:12px;font-weight:800;color:#fff;background:var(--c);border-radius:20px;padding:1px 9px;margin-right:6px;vertical-align:2px}
+.acts{display:flex;gap:6px;grid-row:span 4}
+.det{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:14px}
+.det span{white-space:nowrap}.det i{font-style:normal;color:var(--mute)}
+.bg{font-weight:800;color:#c0392b}
+.acts button{background:light-dark(#eef3ef,#203229);color:var(--ink);padding:0 12px;font-size:14px}
+.tog{all:unset;cursor:pointer;color:var(--mute);font-size:13px;font-weight:700;min-height:28px}
+.hit .card{outline:3px solid var(--acc)}
+.empty{text-align:center;padding:40px 16px;color:var(--mute)}
+.empty svg{width:min(260px,70%);height:auto}
+.empty h2{color:var(--ink);font-size:24px;margin:8px 0}
+.empty button{background:var(--acc);color:#1b1300;margin-top:8px}
+.gsec h2{font-size:22px;margin:22px 0 6px;display:flex;align-items:center;gap:10px}
+.gsec h2 i{width:14px;height:14px;border-radius:50%;background:var(--c)}
+.glist{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
+.glist .card{margin:0;grid-template-columns:1fr}
+.rel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+.rel label{display:block;font-weight:700;margin:6px 0 4px}
+.rel select{width:100%;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 10px}
+.ans{margin-top:16px;font-size:22px;font-weight:800;line-height:1.25}
+.ans em{font-style:normal;color:var(--acc)}
+.path{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:12px;font-size:14px}
+.path span{background:light-dark(#eef3ef,#203229);border-radius:20px;padding:4px 10px}
+.help{margin-top:26px;font-size:14px;color:var(--mute);border-top:1px solid var(--line);padding-top:14px}
+.status{font-size:13px;color:var(--mute);margin:0 0 10px}
+.xlbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0 0 14px}
+.xlbar button{background:#1d6f42;color:#fff}
+</style>
+<main class="wrap">
+ <p class="status" id="status">Loading family…</p>
+ <div class="xlbar" id="xlbar" hidden><button id="xl">Download Excel report</button><button id="bk" hidden>Backup</button><label id="rsL" hidden style="display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:12px;background:#1d6f42;color:#fff;font-weight:700;cursor:pointer">Restore<input type="file" id="rs" accept=".json,application/json" hidden></label><span id="xlmsg" class="meta"></span></div>
+ <section id="v-tree"><input class="search" id="q" type="search" placeholder="Search name, place, profession or blood group" aria-label="Search"><div id="tree"></div></section>
+ <section id="v-gen" hidden></section>
+ <section id="v-rel" hidden>
+  <div class="rel">
+   <label for="ra">Person</label><select id="ra"></select>
+   <label for="rb">How is this person related?</label><select id="rb"></select>
+   <div class="ans" id="ans"></div>
+   <div class="path" id="path"></div>
+  </div>
+ </section>
+ <div class="help">To use it like an app on Android: open this page in Chrome, tap the ⋮ menu, then <b>Add to Home screen</b>. This copy saves the family in this browser only. Use <b>Backup</b> to save a file, and <b>Restore</b> on another phone to load it.</div>
+</main>
+
+<style>
+dialog{border:0;border-radius:18px;padding:0;width:min(520px,94vw);background:var(--card);color:var(--ink)}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+form{padding:18px;display:grid;gap:10px}
+form h3{margin:0;font-size:22px}
+form label{font-weight:700;font-size:14px;display:grid;gap:4px}
+form input,form select,form textarea{min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:8px 12px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.save{background:var(--deep);color:#fff}
+.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.del{background:transparent;color:#c0392b;margin-left:auto}
+.hint{font-size:13px;color:var(--mute);margin:0}
+.ph{display:flex;gap:14px;align-items:center}
+.phimg{width:84px;height:84px;border-radius:50%;overflow:hidden;background:light-dark(#eef3ef,#203229);display:grid;place-items:center;flex:none;font-size:12px;color:var(--mute)}
+.phimg img{width:100%;height:100%;object-fit:cover}
+.phb{display:flex;flex-wrap:wrap;gap:8px}
+[hidden]{display:none!important}
+fieldset.sec{border:1px solid var(--line);border-radius:14px;padding:12px;margin:0;display:grid;gap:10px}
+fieldset.sec legend{font-weight:800;padding:0 6px;font-size:16px}
+.hint:empty{display:none}
+.sav{width:38px;height:38px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-right:8px;cursor:zoom-in;border:2px solid var(--line)}
+.late{display:inline-block;font-size:12px;font-weight:700;color:var(--mute);border:1px solid var(--line);border-radius:20px;padding:0 8px;margin-left:6px;vertical-align:2px}
+form label.phbtn{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:12px;background:var(--acc);color:#1b1300;cursor:pointer}
+</style>
+<dialog id="dlg">
+ <form id="f">
+  <h3 id="ft">Add person</h3>
+  <fieldset class="sec"><legend>Family member</legend>
+  <div class="ph"><div class="phimg"><img id="fImg" alt="" hidden><span id="fImgNo">No photo</span></div><div class="phb"><label class="phbtn">Add recent photo<input id="fPhoto" type="file" accept="image/*" hidden></label><button type="button" class="ghost" id="fPhotoDel">Remove photo</button></div></div>
+  <label>Name<input id="fName" required autocomplete="off"></label>
+  <div class="row">
+   <label>Gender<select id="fGender"><option value="m">Male</option><option value="f">Female</option></select></label>
+   <label>Date of birth<input id="fBorn" type="date"></label>
+  </div>
+  <p class="hint" id="fBornOld"></p>
+  <label>Living or departed<select id="fLate"><option value="0">Living</option><option value="1">Departed (late)</option></select></label>
+  <label id="fDiedBox" hidden>Date of death<input id="fDied" type="date"></label>
+  <p class="hint" id="fDiedOld"></p>
+  <label>Child of<select id="fParent"></select></label>
+  <p class="hint" id="fGen"></p>
+  <label>Position among brothers and sisters<input id="fOrder" inputmode="numeric" maxlength="2" autocomplete="off" placeholder="1 = eldest"></label>
+  <label>Profession<input id="fJob" autocomplete="off" placeholder="e.g. Teacher, Engineer, Farmer"></label>
+  <div class="row">
+   <label>Present location<input id="fNow" autocomplete="off" placeholder="Where they live now"></label>
+   <label>Permanent location<input id="fHome" autocomplete="off" placeholder="Native place / tharavad"></label>
+  </div>
+  <div class="row">
+   <label>Blood group<select id="fBlood"><option value="">—</option><option>A+</option><option>A−</option><option>B+</option><option>B−</option><option>AB+</option><option>AB−</option><option>O+</option><option>O−</option></select></label>
+   <label>Phone<input id="fPhone" type="tel" inputmode="tel" autocomplete="off"></label>
+  </div>
+  </fieldset>
+  <fieldset class="sec"><legend>Husband / wife</legend>
+  <div class="ph"><div class="phimg"><img id="sImg" alt="" hidden><span id="sImgNo">No photo</span></div><div class="phb"><label class="phbtn">Add spouse photo<input id="sPhoto" type="file" accept="image/*" hidden></label><button type="button" class="ghost" id="sPhotoDel">Remove photo</button></div></div>
+  <div class="row">
+   <label>Name<input id="fSpouse" autocomplete="off" placeholder="Name of husband or wife"></label>
+   <label>Profession<input id="fSpouseJob" autocomplete="off" placeholder="e.g. Nurse, Business"></label>
+  </div>
+  <div class="row">
+   <label>Date of birth<input id="sBorn" type="date"></label>
+   <label>Living or departed<select id="sLate"><option value="0">Living</option><option value="1">Departed (late)</option></select></label>
+  </div>
+  <p class="hint" id="sBornOld"></p>
+  <label id="sDiedBox" hidden>Date of death<input id="sDied" type="date"></label>
+  <p class="hint" id="sDiedOld"></p>
+  </fieldset>
+  <label>Notes<textarea id="fNotes" rows="2" placeholder="Education, house name, anything else…"></textarea></label>
+  <div class="btns">
+   <button class="save" type="submit">Save</button>
+   <button class="ghost" type="button" id="fCancel">Cancel</button>
+   <button class="del" type="button" id="fDel">Delete</button>
+  </div>
+ </form>
+</dialog>
+
+<dialog id="zdlg" class="zoom"><form method="dialog"><img id="zImg" alt=""><p id="zCap"></p><button class="save">Close</button></form></dialog>
+<style>.zoom form{justify-items:center}.zoom img{width:100%;max-width:320px;border-radius:14px}.zoom p{margin:0;font-weight:800;font-size:18px}</style>
+
+<dialog id="tdlg">
+ <form id="tf">
+  <h3>Family name</h3>
+  <label>Title<input id="tName" autocomplete="off"></label>
+  <div class="btns"><button class="save" type="submit">Save</button><button class="ghost" type="button" id="tCancel">Cancel</button></div>
+ </form>
+</dialog>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const GC=['--g1','--g2','--g3','--g4','--g5'];
+const gc=g=>`var(${GC[Math.min(g,5)-1]})`;
+const GN=['First','Second','Third','Fourth','Fifth','Sixth'];
+let people=[],byId={},title='Kidav and Kidakkal family tree',view='tree',editId=null,db=null,fallback=false;
+
+/* ---------- storage ---------- */
+const LS='familytree.v1';
+function lsLoad(){try{return JSON.parse(localStorage.getItem(LS))||{people:[],title:null}}catch(e){return{people:[],title:null}}}
+function lsSave(){try{localStorage.setItem(LS,JSON.stringify({people,title}))}catch(e){}}
+async function savePerson(p){
+ const{id,...d}=p;
+ if(db){await db.doc('people/'+id).set(d)}
+ else{const i=people.findIndex(x=>x.id===id);i<0?people.push(p):people[i]=p;lsSave();setPeople(people)}
+}
+async function removePerson(id){
+ if(db){await db.doc('people/'+id).delete()}
+ else{setPeople(people.filter(p=>p.id!==id));lsSave()}
+}
+async function saveTitle(t){
+ if(db){await db.doc('meta/family').set({title:t})}
+ else{title=t;lsSave();renderTitle()}
+}
+
+/* ---------- model ---------- */
+function setPeople(list){
+ people=list.slice().sort((a,b)=>(+a.order||999)-(+b.order||999)||bkey(a.born)-bkey(b.born)||(a.created||0)-(b.created||0));
+ byId=Object.fromEntries(people.map(p=>[p.id,p]));
+ render();
+}
+const kids=id=>people.filter(p=>(p.parent||'')===id&&byId[p.id]);
+function gen(p,seen=new Set()){if(!p.parent||!byId[p.parent]||seen.has(p.id))return 1;seen.add(p.id);return gen(byId[p.parent],seen)+1}
+function chain(p){const a=[];let x=p,s=new Set();while(x&&!s.has(x.id)){a.push(x);s.add(x.id);x=byId[x.parent]}return a}
+const G=(p,m,f)=>p.gender==='f'?f:m;
+function isLate(p){return p.late?p.late==='1':!!p.died}
+function isSLate(p){return p.spouseLate?p.spouseLate==='1':!!p.spouseDied}
+function fmtD(s){const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s||'');return m?`${m[3]}-${m[2]}-${m[1]}`:(s||'')}
+function bkey(s){const m=/^(\d{4})(?:-(\d{2})-(\d{2}))?/.exec(s||'');return m?+(m[1]+(m[2]||'00')+(m[3]||'00')):99999999}
+function parentsText(p){const par=byId[p.parent];if(!par)return '';return par.spouse?`${par.name} & ${par.spouse}`:par.name}
+
+/* ---------- render ---------- */
+function renderTitle(){$('titleBtn').textContent=title;document.title=title}
+function render(){
+ renderTitle();
+ const counts=[0,0,0,0,0];people.forEach(p=>{counts[Math.min(gen(p),5)-1]++});
+ $('gens').innerHTML=counts.map((c,i)=>`<div style="border-color:${gc(i+1)}"><b>${c}</b><span>${['1st','2nd','3rd','4th','5th'][i]} gen</span></div>`).join('');
+ $('sub').textContent=people.length?`${people.length} people · ${people.filter(p=>p.spouse).length} couples`:'Five generations, with husbands, wives and children.';
+ if(view==='tree')renderTree();if(view==='gen')renderGen();if(view==='rel')renderRel();
+}
+function card(p,opts={}){
+ const g=gen(p),k=kids(p.id),par=parentsText(p);
+ return `<div class="card" style="--c:${gc(g)}">
+  <div class="nm">${okImg(p.photo)?`<img class="av" src="${p.photo}" alt="Photo of ${esc(p.name)}" data-zoom="${esc(p.id)}">`:''}<span><span class="tag">Gen ${g}</span>${esc(p.name)}${isLate(p)?'<span class="late">Late</span>':''}</span></div>
+  ${opts.noActs?'':`<div class="acts"><button data-addkid="${esc(p.id)}" aria-label="Add child of ${esc(p.name)}">+ Child</button><button data-edit="${esc(p.id)}">Edit</button></div>`}
+  ${p.spouse?`<div class="sp">${okImg(p.spousePhoto)?`<img class="sav" src="${p.spousePhoto}" alt="Photo of ${esc(p.spouse)}" data-zoom="${esc(p.id)}:s">`:''}${G(p,'Wife','Husband')}: <b>${esc(p.spouse)}</b>${isSLate(p)?'<span class="late">Late</span>':''}${[p.spouseJob,p.spouseBorn?'Born '+fmtD(p.spouseBorn):'',isSLate(p)&&p.spouseDied?'Died '+fmtD(p.spouseDied):''].filter(Boolean).map(x=>' · '+esc(x)).join('')}</div>`:''}
+  ${(p.job||p.now||p.home||p.blood||p.phone)?`<div class="det">${[p.job?`<span><i>Work:</i> ${esc(p.job)}</span>`:'',p.now?`<span><i>Lives in:</i> ${esc(p.now)}</span>`:'',p.home?`<span><i>Native:</i> ${esc(p.home)}</span>`:'',p.blood?`<span><i>Blood:</i> <b class="bg">${esc(p.blood)}</b></span>`:'',p.phone?`<span><i>Ph:</i> <a href="tel:${esc(p.phone.replace(/[^\d+]/g,''))}">${esc(p.phone)}</a></span>`:''].join('')}</div>`:''}
+  <div class="meta">${[p.born?'Born '+esc(fmtD(p.born)):'',isLate(p)&&p.died?'Died '+esc(fmtD(p.died)):'',opts.showParent&&par?`${G(p,'Son','Daughter')} of ${esc(par)}`:'',k.length?`${k.length} ${k.length>1?'children':'child'}`:'',esc(p.notes||'')].filter(Boolean).join(' · ')}</div>
+ </div>`;
+}
+const collapsed=new Set();
+function renderTree(){
+ const q=$('q').value.trim().toLowerCase();
+ const roots=people.filter(p=>!p.parent||!byId[p.parent]);
+ if(!people.length){$('tree').innerHTML=emptyHTML();return}
+ const match=p=>q&&[p.name,p.spouse,p.spouseJob,p.job,p.now,p.home,p.blood].some(x=>(x||'').toLowerCase().includes(q));
+ const node=(p,isRoot,seen)=>{
+  if(seen.has(p.id))return '';seen.add(p.id);
+  const k=kids(p.id),g=gen(p),open=!collapsed.has(p.id)||q;
+  return `<div class="node ${isRoot?'root':''} ${match(p)?'hit':''}" style="--c:${gc(g)}">${card(p)}
+   ${k.length?`<button class="tog" data-tog="${esc(p.id)}">${open?'▾ Hide':'▸ Show'} ${k.length} ${k.length>1?'children':'child'}</button>`:''}
+   ${open?k.map(c=>node(c,false,seen)).join(''):''}</div>`;
+ };
+ const seen=new Set();
+ $('tree').innerHTML=roots.map(r=>node(r,true,seen)).join('');
+ const hit=document.querySelector('.hit');if(hit&&q)hit.scrollIntoView({block:'center'});
+}
+function emptyHTML(){
+ return `<div class="empty">
+ <svg viewBox="0 0 260 170" aria-hidden="true"><g stroke="currentColor" stroke-width="3" fill="none" opacity=".5"><path d="M130 40v30M70 70h120M70 70v30M190 70v30M70 120v20M40 140h60M190 120v20"/></g>
+ <g><circle cx="130" cy="26" r="16" fill="#1f6b4d"/><circle cx="70" cy="108" r="14" fill="#2f8a63"/><circle cx="190" cy="108" r="14" fill="#2f8a63"/><circle cx="40" cy="152" r="11" fill="#c9861a"/><circle cx="100" cy="152" r="11" fill="#c9861a"/><circle cx="190" cy="152" r="11" fill="#c9861a"/></g></svg>
+ <h2>Start with the eldest</h2><p>Add the first-generation ancestor, with husband or wife. Then add their children, grandchildren, great-grandchildren and great-great-grandchildren.</p>
+ <button data-addkid="">+ Add first person</button></div>`;
+}
+function renderGen(){
+ if(!people.length){$('v-gen').innerHTML=emptyHTML();return}
+ const max=Math.max(5,...people.map(gen));
+ let h='';
+ for(let g=1;g<=max;g++){
+  const list=people.filter(p=>gen(p)===g);
+  if(g>5&&!list.length)continue;
+  h+=`<div class="gsec" style="--c:${gc(g)}"><h2><i></i>${GN[g-1]||g+'th'} generation <small class="meta">(${list.length})</small></h2>
+   <div class="glist">${list.length?list.map(p=>card(p,{showParent:true})).join(''):'<p class="meta">No one added yet.</p>'}</div></div>`;
+ }
+ $('v-gen').innerHTML=h;
+}
+function opts(sel){return people.map(p=>`<option value="${esc(p.id)}"${p.id===sel?' selected':''}>${esc(p.name)} (Gen ${gen(p)})</option>`).join('')}
+function renderRel(){
+ const a=$('ra').value,b=$('rb').value;
+ $('ra').innerHTML=opts(a||people[0]?.id);$('rb').innerHTML=opts(b||people[1]?.id||people[0]?.id);
+ relate();
+}
+const greats=n=>'great-'.repeat(Math.max(0,n));
+const ord=n=>['','first','second','third','fourth','fifth'][n]||n+'th';
+function relate(){
+ const A=byId[$('ra').value],B=byId[$('rb').value];
+ if(!A||!B){$('ans').textContent=people.length<2?'Add at least two people to find a relation.':'';$('path').innerHTML='';return}
+ if(A===B){$('ans').textContent='Same person.';$('path').innerHTML='';return}
+ const ca=chain(A),cb=chain(B);let dA=-1,dB=-1;
+ for(let i=0;i<ca.length;i++){const j=cb.indexOf(ca[i]);if(j>=0){dA=i;dB=j;break}}
+ if(dA<0){$('ans').textContent=`${A.name} and ${B.name} are on separate branches that are not joined in this tree.`;$('path').innerHTML='';return}
+ let r;
+ if(dA===0){r=dB===1?G(B,'son','daughter'):greats(dB-2)+G(B,'grandson','granddaughter')}
+ else if(dB===0){r=dA===1?G(B,'father','mother'):greats(dA-2)+G(B,'grandfather','grandmother')}
+ else if(dA===1&&dB===1)r=G(B,'brother','sister');
+ else if(dA===1)r=(dB===2?'':greats(dB-3)+'grand-')+G(B,'nephew','niece');
+ else if(dB===1)r=(dA===2?'':greats(dA-3)+'grand-')+G(B,'uncle','aunt');
+ else{const d=Math.min(dA,dB)-1,rm=Math.abs(dA-dB);r=`${ord(d)} cousin${rm?` ${rm===1?'once':rm===2?'twice':rm+' times'} removed`:''}`}
+ $('ans').innerHTML=`${esc(B.name)} is ${esc(A.name)}'s <em>${esc(r)}</em>.`;
+ const up=ca.slice(0,dA+1),down=cb.slice(0,dB).reverse();
+ $('path').innerHTML=[...up.map(p=>`<span>${esc(p.name)}</span>`),...down.map(p=>`<span>${esc(p.name)}</span>`)].join(' → ')+
+  `<div class="meta" style="flex-basis:100%">Common ancestor: ${esc(ca[dA].name)}${ca[dA].spouse?' & '+esc(ca[dA].spouse):''}</div>`;
+}
+
+/* ---------- photos ---------- */
+const okImg=s=>typeof s==='string'&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(s);
+const photos={p:'',s:''};
+function setPh(k,d){photos[k]=d||'';const x=k==='p'?'f':'s';$(x+'Img').hidden=!photos[k];$(x+'ImgNo').hidden=!!photos[k];if(photos[k])$(x+'Img').src=photos[k];else $(x+'Img').removeAttribute('src');$(x+'PhotoDel').hidden=!photos[k]}
+async function shrink(file){
+ let img;try{img=await createImageBitmap(file,{imageOrientation:'from-image'})}catch(e){img=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=URL.createObjectURL(file)})}
+ const S=320,w=img.width,h=img.height,s=Math.min(w,h),c=document.createElement('canvas');c.width=c.height=S;
+ c.getContext('2d').drawImage(img,(w-s)/2,(h-s)/2,s,s,0,0,S,S);
+ return c.toDataURL('image/jpeg',0.78);
+}
+for(const [k,x] of [['p','f'],['s','s']]){
+ $(x+'Photo').addEventListener('change',async e=>{const f=e.target.files?.[0];if(!f)return;$(x+'ImgNo').textContent='Loading…';try{setPh(k,await shrink(f))}catch(err){$(x+'ImgNo').textContent='Could not read photo'}finally{if(!photos[k])$(x+'ImgNo').textContent='No photo'}});
+ $(x+'PhotoDel').onclick=()=>{setPh(k,'');$(x+'Photo').value=''};
+}
+const DATE=/^\d{4}-\d{2}-\d{2}$/,legacy={};
+function setDate(id,val){const inp=$(id),h=$(id+'Old');if(DATE.test(val||'')){inp.value=val;legacy[id]='';h.textContent=''}else{inp.value='';legacy[id]=val||'';h.textContent=val?`Saved earlier as "${val}". Pick the full date to replace it.`:''}}
+const getDate=id=>$(id).value||legacy[id]||'';
+function showLate(){$('fDiedBox').hidden=$('fLate').value!=='1';$('fDiedOld').hidden=$('fLate').value!=='1';$('sDiedBox').hidden=$('sLate').value!=='1';$('sDiedOld').hidden=$('sLate').value!=='1'}
+$('fLate').addEventListener('change',showLate);$('sLate').addEventListener('change',showLate);
+
+/* ---------- edit dialog ---------- */
+function openForm(id,parent){
+ editId=id;const p=id?byId[id]:{gender:'m',parent:parent||''};
+ setPh('p',okImg(p.photo)?p.photo:'');setPh('s',okImg(p.spousePhoto)?p.spousePhoto:'');$('fPhoto').value='';$('sPhoto').value='';
+ $('fOrder').value=p.order||'';$('fSpouseJob').value=p.spouseJob||'';
+ setDate('fBorn',p.born);setDate('fDied',p.died);setDate('sBorn',p.spouseBorn);setDate('sDied',p.spouseDied);
+ $('fLate').value=isLate(p)?'1':'0';$('sLate').value=isSLate(p)?'1':'0';showLate();
+ $('ft').textContent=id?'Edit person':(parent?`Add child of ${byId[parent]?.name||''}`:'Add person');
+ $('fName').value=p.name||'';$('fGender').value=p.gender||'m';$('fSpouse').value=p.spouse||'';$('fNotes').value=p.notes||'';
+ $('fJob').value=p.job||'';$('fNow').value=p.now||'';$('fHome').value=p.home||'';$('fBlood').value=p.blood||'';$('fPhone').value=p.phone||'';
+ const bad=new Set();if(id){const walk=x=>{bad.add(x);kids(x).forEach(k=>walk(k.id))};walk(id)}
+ $('fParent').innerHTML=`<option value="">— None (first generation) —</option>`+people.filter(x=>!bad.has(x.id)).map(x=>`<option value="${esc(x.id)}">${esc(x.name)}${x.spouse?' & '+esc(x.spouse):''} (Gen ${gen(x)})</option>`).join('');
+ $('fParent').value=p.parent||'';showGen();
+ $('fDel').hidden=!id;$('fDel').textContent='Delete';$('fDel').dataset.armed='';
+ $('dlg').showModal();setTimeout(()=>$('fName').focus(),50);
+}
+function showGen(){const par=byId[$('fParent').value];const g=par?gen(par)+1:1;$('fGen').textContent=`Will be placed in the ${(GN[g-1]||g+'th').toLowerCase()} generation.`}
+$('fParent').addEventListener('change',showGen);
+$('f').addEventListener('submit',async e=>{
+ e.preventDefault();const name=$('fName').value.trim();if(!name)return;
+ const old=editId?byId[editId]:null;
+ const p={id:editId||('p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)),name,gender:$('fGender').value,spouse:$('fSpouse').value.trim(),parent:$('fParent').value,born:getDate('fBorn'),late:$('fLate').value,notes:$('fNotes').value.trim(),job:$('fJob').value.trim(),now:$('fNow').value.trim(),home:$('fHome').value.trim(),blood:$('fBlood').value,phone:$('fPhone').value.trim(),died:$('fLate').value==='1'?getDate('fDied'):'',spouseJob:$('fSpouseJob').value.trim(),spouseBorn:getDate('sBorn'),spouseLate:$('sLate').value,spouseDied:$('sLate').value==='1'?getDate('sDied'):'',spousePhoto:photos.s,photo:photos.p,order:$('fOrder').value.replace(/\D/g,''),created:old?.created||Date.now()};
+ $('dlg').close();
+ try{await savePerson(p)}catch(err){status('Could not save: '+(err.message||err))}
+});
+$('fCancel').onclick=()=>$('dlg').close();
+$('fDel').onclick=async()=>{
+ const b=$('fDel');if(kids(editId).length){b.textContent='Remove their children first';return}
+ if(!b.dataset.armed){b.dataset.armed='1';b.textContent='Tap again to delete';return}
+ const id=editId;$('dlg').close();try{await removePerson(id)}catch(err){status('Could not delete: '+(err.message||err))}
+};
+$('titleBtn').onclick=()=>{$('tName').value=title;$('tdlg').showModal()};
+$('tCancel').onclick=()=>$('tdlg').close();
+$('tf').addEventListener('submit',async e=>{e.preventDefault();const t=$('tName').value.trim();$('tdlg').close();if(t)try{await saveTitle(t)}catch(err){status('Could not save title')}});
+
+/* ---------- events ---------- */
+document.addEventListener('click',e=>{
+ const z=e.target.closest('[data-zoom]');if(z){const [zid,zs]=z.dataset.zoom.split(':'),p=byId[zid];const src=p&&(zs?p.spousePhoto:p.photo);if(okImg(src)){$('zImg').src=src;$('zCap').textContent=zs?p.spouse:p.name;$('zdlg').showModal()}return}
+ const t=e.target.closest('[data-addkid],[data-edit],[data-tog],[data-v]');if(!t)return;
+ if(t.dataset.addkid!==undefined)openForm(null,t.dataset.addkid);
+ else if(t.dataset.edit)openForm(t.dataset.edit);
+ else if(t.dataset.tog){const id=t.dataset.tog;collapsed.has(id)?collapsed.delete(id):collapsed.add(id);renderTree()}
+ else if(t.dataset.v){view=t.dataset.v;document.querySelectorAll('[data-v]').forEach(b=>b.setAttribute('aria-selected',b===t));['tree','gen','rel'].forEach(v=>$('v-'+v).hidden=v!==view);render()}
+});
+$('addTop').onclick=()=>openForm(null,'');
+$('q').addEventListener('input',renderTree);
+$('ra').addEventListener('change',relate);$('rb').addEventListener('change',relate);
+function status(t){$('status').textContent=t;$('status').hidden=!t}
+
+/* ---------- excel report ---------- */
+let dl=null,xlLib=null;
+function loadXL(){return xlLib||(xlLib=new Promise((ok,no)=>{if(window.XLSX)return ok(window.XLSX);const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js';s.onload=()=>ok(window.XLSX);s.onerror=()=>{xlLib=null;no(new Error('Could not load the Excel maker'))};document.head.appendChild(s)}))}
+function treeOrder(){const out=[],seen=new Set();const walk=p=>{if(seen.has(p.id))return;seen.add(p.id);out.push(p);kids(p.id).forEach(walk)};people.filter(p=>!p.parent||!byId[p.parent]).forEach(walk);people.forEach(walk);return out}
+function row(p){const par=byId[p.parent];return{'Generation':gen(p),'Name':p.name,'Gender':p.gender==='f'?'Female':'Male','Status':isLate(p)?'Late':'Living','Date of birth':fmtD(p.born),'Date of death':isLate(p)?fmtD(p.died):'','Husband / Wife':p.spouse||'','Spouse profession':p.spouseJob||'','Spouse date of birth':fmtD(p.spouseBorn),'Spouse status':p.spouse?(isSLate(p)?'Late':'Living'):'','Spouse date of death':isSLate(p)?fmtD(p.spouseDied):'','Child of':par?par.name:'','Child of (spouse)':par?.spouse||'','Profession':p.job||'','Present location':p.now||'','Permanent location':p.home||'','Blood group':p.blood||'','Phone':p.phone||'','Children':kids(p.id).map(k=>k.name).join(', '),'Line of descent':chain(p).reverse().map(x=>x.name).join(' > '),'Notes':p.notes||''}}
+function treeSheet(X){
+ const ws={},FILL=['D7EDE3','DDF0E4','F7E7C9','F3D9D2','E3DEF3','E6E6E6'],LINE={style:'thin',color:{rgb:'5A6B63'}};
+ const TOP=3;let r=TOP,maxC=0;const seen=new Set(),heights={};
+ const put=(row,c,v,s)=>{ws[X.utils.encode_cell({r:row,c})]={v,t:'s',s};if(c>maxC)maxC=c};
+ const box=(row,c,p,g)=>{put(row,c,p.name+(p.spouse?'\n& '+p.spouse:''),{font:{bold:true,sz:11,name:'Arial'},fill:{fgColor:{rgb:FILL[Math.min(g,6)-1]}},border:{top:LINE,bottom:LINE,left:LINE,right:LINE},alignment:{wrapText:true,vertical:'center'}});heights[row]=p.spouse?38:22};
+ const con=(row,c,v)=>put(row,c,v,{font:{sz:14,name:'Arial',color:{rgb:'5A6B63'}},alignment:{vertical:'center'}});
+ const place=(p,g)=>{
+  if(seen.has(p.id))return;seen.add(p.id);
+  const col=(g-1)*2,start=r;box(start,col,p,g);
+  const ks=kids(p.id).filter(k=>!seen.has(k.id));
+  if(!ks.length){r++;return}
+  ks.forEach((k,i)=>{const kr=r;const last=i===ks.length-1;
+   con(kr,col+1,i===0?(ks.length>1?'─┬─':'───'):(last?' └─':' ├─'));
+   place(k,g+1);
+   if(!last)for(let x=kr+1;x<r;x++)con(x,col+1,' │');});
+ };
+ people.filter(p=>!p.parent||!byId[p.parent]).forEach(p=>{place(p,1);r++});
+ people.forEach(p=>{if(!seen.has(p.id)){place(p,gen(p));r++}});
+ const gens=Math.floor(maxC/2)+1;
+ put(0,0,title,{font:{bold:true,sz:16,name:'Arial',color:{rgb:'173F30'}}});
+ put(1,0,'Each column is a generation. Lines join parents to their children.',{font:{italic:true,sz:10,name:'Arial',color:{rgb:'5A6B63'}}});
+ for(let g=1;g<=gens;g++)put(2,(g-1)*2,`Generation ${g}`,{font:{bold:true,name:'Arial',color:{rgb:'FFFFFF'}},fill:{fgColor:{rgb:'173F30'}},alignment:{horizontal:'center'}});
+ ws['!ref']=X.utils.encode_range({s:{r:0,c:0},e:{r:Math.max(r,3),c:Math.max(maxC,1)}});
+ ws['!cols']=Array.from({length:maxC+1},(_,c)=>({wch:c%2?5:26}));
+ ws['!rows']=Array.from({length:r+1},(_,i)=>heights[i]?{hpt:heights[i]}:{});
+ return ws;
+}
+const W=[11,24,9,9,13,13,22,18,13,9,13,22,22,18,18,18,11,15,30,45,30];
+function sheet(X,rows){const ws=X.utils.json_to_sheet(rows.length?rows:[row({name:'',gender:'m'})].map(r=>Object.fromEntries(Object.keys(r).map(k=>[k,''])))); ws['!cols']=W.map(w=>({wch:w}));ws['!autofilter']={ref:ws['!ref']};return ws}
+$('xl').onclick=async()=>{
+ const b=$('xl'),m=$('xlmsg');if(!people.length){m.textContent='Add people first.';return}
+ b.disabled=true;m.textContent='Preparing…';
+ try{
+  const X=await loadXL(),list=treeOrder(),rows=list.map(row),wb=X.utils.book_new();
+  X.utils.book_append_sheet(wb,treeSheet(X),'Tree chart');
+  X.utils.book_append_sheet(wb,sheet(X,rows),'All members');
+  const max=Math.max(5,...list.map(gen));
+  for(let g=1;g<=max;g++){const r=rows.filter(x=>x.Generation===g);if(g<=5||r.length)X.utils.book_append_sheet(wb,sheet(X,r),`Generation ${g}`)}
+  const bg={};list.forEach(p=>{if(p.blood)bg[p.blood]=(bg[p.blood]||0)+1});
+  const sum=[[title],['Report date',new Date().toLocaleDateString('en-IN')],[],['Generation','People','Couples']];
+  for(let g=1;g<=max;g++){const l=list.filter(p=>gen(p)===g);sum.push([`Generation ${g}`,l.length,l.filter(p=>p.spouse).length])}
+  sum.push(['Total',list.length,list.filter(p=>p.spouse).length],[],['Blood group','People'],...Object.entries(bg).sort());
+  const ws=X.utils.aoa_to_sheet(sum);ws['!cols']=[{wch:30},{wch:14},{wch:10}];X.utils.book_append_sheet(wb,ws,'Summary');
+  const buf=X.write(wb,{bookType:'xlsx',type:'array'});
+  const d=new Date(),ds=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  await dl.save({filename:`${title.replace(/[^\w\s-]/g,'').trim()||'Family tree'} ${ds}.xlsx`,data:buf});
+  m.textContent='Saved.';
+ }catch(e){
+  const c=e?.code;m.textContent=c==='declined'?'Download cancelled.':c==='host_unavailable'?'This app cannot save files. Open the tree in Chrome to download.':c==='rate_limited'?'Please wait a moment and try again.':'Could not make the file: '+(e?.message||c||e);
+  if(c==='host_unavailable'||c==='unavailable')$('xlbar').hidden=true;
+ }finally{b.disabled=false}
+};
+(async()=>{try{dl=await window.claude?.use?.('downloads')}catch(e){}
+ if(!dl&&!window.claude){dl={save:async({filename,data})=>{const u=URL.createObjectURL(new Blob([data]));const a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);return{status:'saved'}}};
+  $('bk').hidden=false;$('rsL').hidden=false;
+  $('bk').onclick=async()=>{await dl.save({filename:'family-tree-backup.json',data:JSON.stringify({title,people},null,1)});$('xlmsg').textContent='Backup saved.'};
+  $('rs').onchange=async e=>{const f=e.target.files?.[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!Array.isArray(d.people))throw 0;title=d.title||title;setPeople(d.people.filter(p=>p&&p.id&&p.name));lsSave();status('');$('xlmsg').textContent=`Restored ${people.length} people.`}catch(err){$('xlmsg').textContent='That file is not a family tree backup.'}e.target.value=''};}
+ if(dl){$('xlbar').hidden=false;loadXL().catch(()=>{})}})();
+
+/* ---------- boot ---------- */
+render();
+const timer=setTimeout(()=>{if(!db)useLocal('Saved in this browser only. Use Backup and Restore to move the family to another phone.')},10000);
+function useLocal(msg){if(fallback)return;fallback=true;const d=lsLoad();title=d.title||title;setPeople(d.people||[]);status(msg)}
+(async()=>{
+ let d=null;try{d=await window.claude?.use?.('db')}catch(e){}
+ if(!d){clearTimeout(timer);useLocal('Saved in this browser only. Use Backup and Restore to move the family to another phone.');return}
+ db=d;fallback=false;
+ db.collection('people').onSnapshot(snap=>{clearTimeout(timer);status('');setPeople(snap.docs.map(s=>({...s.data(),id:s.id??s.ref?.id})))},err=>{clearTimeout(timer);status('Could not load the family: '+(err?.message||err))});
+ db.doc('meta/family').onSnapshot(s=>{if(s.exists&&s.data().title){title=s.data().title;renderTitle()}},()=>{});
+})();
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('#f input,#f textarea').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
