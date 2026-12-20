@@ -94,7 +94,7 @@ main{padding:18px 0 60px}
 </style>
 <main class="wrap">
  <p class="status" id="status">Loading family…</p>
- <div class="xlbar" id="xlbar" hidden><button id="xl">Download Excel report</button><button id="bk" hidden>Backup</button><label id="rsL" hidden style="display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:12px;background:#1d6f42;color:#fff;font-weight:700;cursor:pointer">Restore<input type="file" id="rs" accept=".json,application/json" hidden></label><span id="xlmsg" class="meta"></span></div>
+ <div class="xlbar" id="xlbar" hidden><button id="xl">Download Excel report</button><button id="ld" hidden>Load family data</button><button id="bk" hidden>Backup</button><label id="rsL" hidden style="display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:12px;background:#1d6f42;color:#fff;font-weight:700;cursor:pointer">Restore<input type="file" id="rs" accept=".json,application/json" hidden></label><span id="xlmsg" class="meta"></span></div>
  <section id="v-tree"><input class="search" id="q" type="search" placeholder="Search name, place, profession or blood group" aria-label="Search"><div id="tree"></div></section>
  <section id="v-gen" hidden></section>
  <section id="v-rel" hidden>
@@ -448,7 +448,8 @@ $('xl').onclick=async()=>{
 };
 (async()=>{try{dl=await window.claude?.use?.('downloads')}catch(e){}
  if(!dl&&!window.claude){dl={save:async({filename,data})=>{const u=URL.createObjectURL(new Blob([data]));const a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);return{status:'saved'}}};
-  $('bk').hidden=false;$('rsL').hidden=false;
+  $('bk').hidden=false;$('rsL').hidden=false;$('ld').hidden=false;
+  $('ld').onclick=async()=>{const b=$('ld');if(!b.dataset.armed){b.dataset.armed='1';b.textContent='Tap again: replaces this phone\'s copy';return}b.dataset.armed='';b.textContent='Load family data';const n=await loadSite();$('xlmsg').textContent=n<0?'Could not load the family data.':`Loaded ${n} people.`};
   $('bk').onclick=async()=>{await dl.save({filename:'family-tree-backup.json',data:JSON.stringify({title,people},null,1)});$('xlmsg').textContent='Backup saved.'};
   $('rs').onchange=async e=>{const f=e.target.files?.[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!Array.isArray(d.people))throw 0;title=d.title||title;setPeople(d.people.filter(p=>p&&p.id&&p.name));lsSave();status('');$('xlmsg').textContent=`Restored ${people.length} people.`}catch(err){$('xlmsg').textContent='That file is not a family tree backup.'}e.target.value=''};}
  if(dl){$('xlbar').hidden=false;loadXL().catch(()=>{})}})();
@@ -456,7 +457,8 @@ $('xl').onclick=async()=>{
 /* ---------- boot ---------- */
 render();
 const timer=setTimeout(()=>{if(!db)useLocal('Saved in this browser only. Use Backup and Restore to move the family to another phone.')},10000);
-function useLocal(msg){if(fallback)return;fallback=true;const d=lsLoad();title=d.title||title;setPeople(d.people||[]);status(msg)}
+function useLocal(msg){if(fallback)return;fallback=true;const d=lsLoad();title=d.title||title;setPeople(d.people||[]);status(msg);if(!window.claude&&!(d.people||[]).length)loadSite()}
+async function loadSite(){try{const r=await fetch('data/family.json',{cache:'no-store'});if(!r.ok)throw 0;const d=await r.json();if(!Array.isArray(d.people))throw 0;title=d.title||title;setPeople(d.people.filter(p=>p&&p.id&&p.name));lsSave();return people.length}catch(e){return -1}}
 (async()=>{
  let d=null;try{d=await window.claude?.use?.('db')}catch(e){}
  if(!d){clearTimeout(timer);useLocal('Saved in this browser only. Use Backup and Restore to move the family to another phone.');return}
