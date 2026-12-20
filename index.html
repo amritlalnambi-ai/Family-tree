@@ -94,7 +94,7 @@ main{padding:18px 0 60px}
 </style>
 <main class="wrap">
  <p class="status" id="status">Loading family…</p>
- <div class="xlbar" id="xlbar" hidden><button id="xl">Download Excel report</button><button id="ld" hidden>Load family data</button><button id="bk" hidden>Backup</button><label id="rsL" hidden style="display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:12px;background:#1d6f42;color:#fff;font-weight:700;cursor:pointer">Restore<input type="file" id="rs" accept=".json,application/json" hidden></label><span id="xlmsg" class="meta"></span></div>
+ <div class="xlbar" id="xlbar" hidden><button id="xl">Download Excel report</button><button id="fixn" hidden>Fix name capitals</button><button id="ld" hidden>Load family data</button><button id="bk" hidden>Backup</button><label id="rsL" hidden style="display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:12px;background:#1d6f42;color:#fff;font-weight:700;cursor:pointer">Restore<input type="file" id="rs" accept=".json,application/json" hidden></label><span id="xlmsg" class="meta"></span></div>
  <section id="v-tree"><input class="search" id="q" type="search" placeholder="Search name, place, profession or blood group" aria-label="Search"><div id="tree"></div></section>
  <section id="v-gen" hidden></section>
  <section id="v-rel" hidden>
@@ -254,10 +254,16 @@ async function saveTitle(t){
 }
 
 /* ---------- model ---------- */
+function nameCase(s){return String(s||'').replace(/\s+/g,' ').replace(/\(\s+/g,'(').replace(/\s+\)/g,')').replace(/(\S)\(/g,'$1 (').trim().split(' ').map(w=>w.split('-').map(part=>{const core=part.replace(/[^A-Za-z]/g,'');if(!core)return part;if(/\./.test(part)||(/^[A-Za-z]{1,2}$/.test(core)&&core.length===part.replace(/[()]/g,'').length))return part.toUpperCase();return part.toLowerCase().replace(/[a-z]/,c=>c.toUpperCase())}).join('-')).join(' ')}
+let rawPeople=[];
+const badName=p=>(p.name&&p.name!==nameCase(p.name))||(p.spouse&&p.spouse!==nameCase(p.spouse));
+function fixedNames(p){const q={...p};if(q.name)q.name=nameCase(q.name);if(q.spouse)q.spouse=nameCase(q.spouse);return q}
+function updateFix(){const b=document.getElementById('fixn');if(!b||b.dataset.busy)return;const n=rawPeople.filter(badName).length;b.hidden=!(remote&&n);b.textContent=`Fix name capitals (${n})`}
 function setPeople(list){
- people=list.slice().sort((a,b)=>(+a.order||999)-(+b.order||999)||bkey(a.born)-bkey(b.born)||(a.created||0)-(b.created||0));
+ rawPeople=list;
+ people=list.map(fixedNames).sort((a,b)=>(+a.order||999)-(+b.order||999)||bkey(a.born)-bkey(b.born)||(a.created||0)-(b.created||0));
  byId=Object.fromEntries(people.map(p=>[p.id,p]));
- render();
+ render();updateFix();
 }
 const kids=id=>people.filter(p=>(p.parent||'')===id&&byId[p.id]);
 function gen(p){let n=1;const s=new Set([p.id]);while(p.parent&&byId[p.parent]&&!s.has(p.parent)){p=byId[p.parent];s.add(p.id);n++}return n}
@@ -393,7 +399,7 @@ $('fParent').addEventListener('change',showGen);
 $('f').addEventListener('submit',async e=>{
  e.preventDefault();const name=$('fName').value.trim();if(!name)return;
  const old=editId?byId[editId]:null;
- const p={id:editId||('p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)),name,gender:$('fGender').value,spouse:$('fSpouse').value.trim(),parent:$('fParent').value,born:getDate('fBorn'),late:$('fLate').value,notes:$('fNotes').value.trim(),job:$('fJob').value.trim(),now:$('fNow').value.trim(),home:$('fHome').value.trim(),blood:$('fBlood').value,phone:$('fPhone').value.trim(),died:$('fLate').value==='1'?getDate('fDied'):'',spouseJob:$('fSpouseJob').value.trim(),spouseBorn:getDate('sBorn'),spouseLate:$('sLate').value,spouseDied:$('sLate').value==='1'?getDate('sDied'):'',spousePhoto:photos.s,photo:photos.p,order:$('fOrder').value.replace(/\D/g,''),created:old?.created||Date.now()};
+ const p={id:editId||('p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)),name:nameCase(name),gender:$('fGender').value,spouse:nameCase($('fSpouse').value),parent:$('fParent').value,born:getDate('fBorn'),late:$('fLate').value,notes:$('fNotes').value.trim(),job:$('fJob').value.trim(),now:$('fNow').value.trim(),home:$('fHome').value.trim(),blood:$('fBlood').value,phone:$('fPhone').value.trim(),died:$('fLate').value==='1'?getDate('fDied'):'',spouseJob:$('fSpouseJob').value.trim(),spouseBorn:getDate('sBorn'),spouseLate:$('sLate').value,spouseDied:$('sLate').value==='1'?getDate('sDied'):'',spousePhoto:photos.s,photo:photos.p,order:$('fOrder').value.replace(/\D/g,''),created:old?.created||Date.now()};
  $('dlg').close();
  try{await savePerson(p)}catch(err){status('Could not save: '+(err.message||err))}
 });
@@ -481,6 +487,13 @@ $('xl').onclick=async()=>{
 (async()=>{try{dl=await window.claude?.use?.('downloads')}catch(e){}
  if(!dl&&!window.claude){dl={save:async({filename,data})=>{const u=URL.createObjectURL(new Blob([data]));const a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);return{status:'saved'}}};
   $('bk').hidden=false;$('rsL').hidden=!!API;$('ld').hidden=!!API;
+  $('fixn').onclick=async()=>{const b=$('fixn');const todo=rawPeople.filter(badName);if(!todo.length)return;
+   if(!b.dataset.armed){b.dataset.armed='1';b.textContent=`Tap again to fix ${todo.length} names`;return}
+   b.dataset.armed='';b.dataset.busy='1';b.disabled=true;let done=0;
+   try{for(const p of todo){b.textContent=`Fixing… ${done}/${todo.length}`;await api({action:'save',person:fixedNames(p)});done++}
+    $('xlmsg').textContent=`Fixed ${done} names for everyone.`}
+   catch(err){$('xlmsg').textContent=`Stopped after ${done}: ${err.message||err}`}
+   finally{delete b.dataset.busy;b.disabled=false;updateFix()}};
   $('ld').onclick=async()=>{const b=$('ld');if(!b.dataset.armed){b.dataset.armed='1';b.textContent='Tap again: replaces this phone\'s copy';return}b.dataset.armed='';b.textContent='Load family data';const n=await loadSite();$('xlmsg').textContent=n<0?'Could not load the family data.':`Loaded ${n} people.`};
   $('bk').onclick=async()=>{await dl.save({filename:'family-tree-backup.json',data:JSON.stringify({title,people},null,1)});$('xlmsg').textContent='Backup saved.'};
   $('rs').onchange=async e=>{const f=e.target.files?.[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!Array.isArray(d.people))throw 0;title=d.title||title;setPeople(d.people.filter(p=>p&&p.id&&p.name));lsSave();status('');$('xlmsg').textContent=`Restored ${people.length} people.`}catch(err){$('xlmsg').textContent='That file is not a family tree backup.'}e.target.value=''};}
