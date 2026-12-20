@@ -105,7 +105,7 @@ main{padding:18px 0 60px}
    <div class="path" id="path"></div>
   </div>
  </section>
- <div class="help">To use it like an app on Android: open this page in Chrome, tap the ⋮ menu, then <b>Add to Home screen</b>. This copy saves the family in this browser only. Use <b>Backup</b> to save a file, and <b>Restore</b> on another phone to load it.</div>
+ <div class="help">To use it like an app on Android: open this page in Chrome, tap the ⋮ menu, then <b>Add to Home screen</b>. Everyone sees the same family. Adding, editing or deleting asks for the family password once on each phone.</div>
 </main>
 
 <style>
@@ -186,6 +186,15 @@ form label.phbtn{display:inline-flex;align-items:center;min-height:44px;padding:
 <dialog id="zdlg" class="zoom"><form method="dialog"><img id="zImg" alt=""><p id="zCap"></p><button class="save">Close</button></form></dialog>
 <style>.zoom form{justify-items:center}.zoom img{width:100%;max-width:320px;border-radius:14px}.zoom p{margin:0;font-weight:800;font-size:18px}</style>
 
+<dialog id="kdlg">
+ <form id="kf">
+  <h3>Family password</h3>
+  <p class="hint" id="kMsg"></p>
+  <label>Password<input id="kIn" type="password" autocomplete="current-password"></label>
+  <div class="btns"><button class="save" type="submit">OK</button><button class="ghost" type="button" id="kCancel">Cancel</button></div>
+ </form>
+</dialog>
+
 <dialog id="tdlg">
  <form id="tf">
   <h3>Family name</h3>
@@ -201,22 +210,45 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const GC=['--g1','--g2','--g3','--g4','--g5'];
 const gc=g=>`var(${GC[Math.min(g,5)-1]})`;
 const GN=['First','Second','Third','Fourth','Fifth','Sixth'];
-let people=[],byId={},title='Kidav and Kidakkal family tree',view='tree',editId=null,db=null,fallback=false;
+const API='https://script.google.com/macros/s/AKfycbxrVuYv1Dj4yAu4kzGQtNWTcuLektOBrdVB8gcBWgXkNQcIPfklk2OXCOCd017-i92W/exec';/* Google Apps Script web app address */
+let remote=false,people=[],byId={},title='Kidav and Kidakkal family tree',view='tree',editId=null,db=null,fallback=false;
 
 /* ---------- storage ---------- */
 const LS='familytree.v1';
 function lsLoad(){try{return JSON.parse(localStorage.getItem(LS))||{people:[],title:null}}catch(e){return{people:[],title:null}}}
 function lsSave(){try{localStorage.setItem(LS,JSON.stringify({people,title}))}catch(e){}}
+const KEYLS='familytree.key';
+function getKey(){try{return localStorage.getItem(KEYLS)||''}catch(e){return ''}}
+function askKey(msg){return new Promise(ok=>{$('kMsg').textContent=msg||'';$('kIn').value='';$('kdlg').showModal();setTimeout(()=>$('kIn').focus(),50);
+ $('kf').onsubmit=e=>{e.preventDefault();const k=$('kIn').value.trim();$('kdlg').close();try{localStorage.setItem(KEYLS,k)}catch(err){}ok(k)};
+ $('kCancel').onclick=()=>{$('kdlg').close();ok('')}})}
+async function api(body,tries=0){
+ let key=getKey();if(!key)key=await askKey('Adding or changing people needs the family password.');if(!key)throw new Error('Not saved: no family password.');
+ status('Saving…');
+ const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({...body,key})});
+ const d=await r.json();
+ if(d.error==='Wrong family password'){try{localStorage.removeItem(KEYLS)}catch(e){}if(tries<2){await askKey('That password was not right. Try again.');return api(body,tries+1)}}
+ if(d.error)throw new Error(d.error);
+ applyRemote(d);status('Saved for everyone.');setTimeout(()=>status(''),2500);return d;
+}
+function applyRemote(d){if(d.title)title=d.title;setPeople(d.people||[]);try{localStorage.setItem(LS,JSON.stringify({people,title}))}catch(e){}}
+async function remoteLoad(quiet){try{const r=await fetch(API+'?t='+Date.now());const d=await r.json();if(d.error)throw new Error(d.error);
+ if($('dlg').open||$('tdlg').open)return;applyRemote(d);if(!quiet)status('')}catch(e){if(!quiet)status('Could not reach the family data. Showing the last copy on this phone.')}}
+function startRemote(){remote=true;const c=lsLoad();if(c.people?.length){title=c.title||title;setPeople(c.people)}status('Loading the family…');remoteLoad();
+ setInterval(()=>{if(!document.hidden)remoteLoad(true)},30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)remoteLoad(true)})}
 async function savePerson(p){
+ if(remote){await api({action:'save',person:p});return}
  const{id,...d}=p;
  if(db){await db.doc('people/'+id).set(d)}
  else{const i=people.findIndex(x=>x.id===id);i<0?people.push(p):people[i]=p;lsSave();setPeople(people)}
 }
 async function removePerson(id){
+ if(remote){await api({action:'delete',id});return}
  if(db){await db.doc('people/'+id).delete()}
  else{setPeople(people.filter(p=>p.id!==id));lsSave()}
 }
 async function saveTitle(t){
+ if(remote){await api({action:'title',title:t});return}
  if(db){await db.doc('meta/family').set({title:t})}
  else{title=t;lsSave();renderTitle()}
 }
@@ -448,7 +480,7 @@ $('xl').onclick=async()=>{
 };
 (async()=>{try{dl=await window.claude?.use?.('downloads')}catch(e){}
  if(!dl&&!window.claude){dl={save:async({filename,data})=>{const u=URL.createObjectURL(new Blob([data]));const a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);return{status:'saved'}}};
-  $('bk').hidden=false;$('rsL').hidden=false;$('ld').hidden=false;
+  $('bk').hidden=false;$('rsL').hidden=!!API;$('ld').hidden=!!API;
   $('ld').onclick=async()=>{const b=$('ld');if(!b.dataset.armed){b.dataset.armed='1';b.textContent='Tap again: replaces this phone\'s copy';return}b.dataset.armed='';b.textContent='Load family data';const n=await loadSite();$('xlmsg').textContent=n<0?'Could not load the family data.':`Loaded ${n} people.`};
   $('bk').onclick=async()=>{await dl.save({filename:'family-tree-backup.json',data:JSON.stringify({title,people},null,1)});$('xlmsg').textContent='Backup saved.'};
   $('rs').onchange=async e=>{const f=e.target.files?.[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!Array.isArray(d.people))throw 0;title=d.title||title;setPeople(d.people.filter(p=>p&&p.id&&p.name));lsSave();status('');$('xlmsg').textContent=`Restored ${people.length} people.`}catch(err){$('xlmsg').textContent='That file is not a family tree backup.'}e.target.value=''};}
@@ -461,7 +493,7 @@ function useLocal(msg){if(fallback)return;fallback=true;const d=lsLoad();title=d
 async function loadSite(){try{const r=await fetch('data/family.json',{cache:'no-store'});if(!r.ok)throw 0;const d=await r.json();if(!Array.isArray(d.people))throw 0;title=d.title||title;setPeople(d.people.filter(p=>p&&p.id&&p.name));lsSave();return people.length}catch(e){return -1}}
 (async()=>{
  let d=null;try{d=await window.claude?.use?.('db')}catch(e){}
- if(!d){clearTimeout(timer);useLocal('Saved in this browser only. Use Backup and Restore to move the family to another phone.');return}
+ if(!d){clearTimeout(timer);if(API&&!window.claude){startRemote();return}useLocal('Saved in this browser only. Use Backup and Restore to move the family to another phone.');return}
  db=d;fallback=false;
  db.collection('people').onSnapshot(snap=>{clearTimeout(timer);status('');setPeople(snap.docs.map(s=>({...s.data(),id:s.id??s.ref?.id})))},err=>{clearTimeout(timer);status('Could not load the family: '+(err?.message||err))});
  db.doc('meta/family').onSnapshot(s=>{if(s.exists&&s.data().title){title=s.data().title;renderTitle()}},()=>{});

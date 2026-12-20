@@ -10,6 +10,7 @@ A family tree app for the Kidav and Kidakkal family: five generations, husbands 
 | `android-app/` | The same family tree as a Python (Kivy) Android app. |
 | `data/family.json` | The family data (82 people) that the web app loads. |
 | `data/Kidav-and-Kidakkal-family-tree.xlsx` | The same data as an Excel report, with a tree chart sheet. |
+| `apps-script/Code.gs` | The Google Apps Script backend that reads and writes the family Google Sheet (password removed from this copy). |
 | `google-sheet/` | Script that builds the Google Sheet / Excel template for collecting details. |
 | `.github/workflows/build-apk.yml` | Builds the Android APK on GitHub's servers. |
 
@@ -21,7 +22,7 @@ A family tree app for the Kidav and Kidakkal family: five generations, husbands 
 
 On a phone, open that link in Chrome, tap the menu, then **Add to Home screen**.
 
-The site loads the family from `data/family.json` the first time it opens on a phone. Changes made on a phone stay on that phone. To share them, tap **Backup** and replace `data/family.json` in this repository with the backup file; everyone then taps **Load family data** to get the new list.
+The site is live for everyone: it reads and writes the family Google Sheet through the Apps Script backend. Anyone can view; adding, editing or deleting asks for the family password once on each phone. `data/family.json` is a backup copy of the data from 20 Dec 2026.
 
 ## Build the Android app
 
